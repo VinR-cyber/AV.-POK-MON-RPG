@@ -1,0 +1,630 @@
+:root {
+  --bg: #0b1120;
+  --card: #161f33;
+  --border: #2b3852;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --pokedex-red: #dc2626;
+  --pokedex-red-dark: #991b1b;
+  --pokedex-red-bright: #ef4444;
+  --primary: #3b82f6;
+  --success: #10b981;
+  --danger: #ef4444;
+  --accent: #facc15;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Cabeçalho Estilo Pokédex */
+.pokedex-header {
+  background: linear-gradient(135deg, var(--pokedex-red) 0%, var(--pokedex-red-dark) 100%);
+  padding: 0.9rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.pokedex-stripe {
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    #7f1d1d 0px,
+    #7f1d1d 40px,
+    #ef4444 40px,
+    #ef4444 80px
+  );
+  border-bottom: 2px solid #090d16;
+}
+
+.pokedex-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.pokedex-lens {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7 65%, #0c4a6e 100%);
+  border: 3px solid #f8fafc;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+  flex-shrink: 0;
+}
+
+.pokedex-leds {
+  display: flex;
+  gap: 0.3rem;
+  align-self: flex-start;
+  margin-top: 0.2rem;
+}
+
+.led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+.led-red { background: #fca5a5; }
+.led-yellow { background: #fde047; }
+.led-green { background: #6ee7b7; }
+
+.brand-text h1 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.brand-text span {
+  font-size: 0.82rem;
+  color: #fee2e2;
+}
+
+.topbar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.container {
+  max-width: 1200px;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .container { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.pokedex-card { border-top: 4px solid var(--pokedex-red); }
+
+.section-divider {
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.22), rgba(220, 38, 38, 0.05));
+  border-left: 4px solid var(--pokedex-red);
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #fca5a5;
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+.hint { font-size: 0.82rem; color: var(--muted); margin-bottom: 1rem; text-align: center; }
+
+input, textarea, select {
+  width: 100%;
+  background: #0b1120;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--pokedex-red-bright);
+}
+
+/* Campo somente leitura (Curva de XP travada pela PokéAPI) */
+.readonly-field {
+  width: 100%;
+  background: #111827;
+  border: 1px dashed var(--border);
+  color: #7dd3fc;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  user-select: none;
+}
+
+label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+
+.btn {
+  border: none;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #fff;
+  transition: opacity 0.2s, transform 0.1s;
+  white-space: nowrap;
+}
+.btn:hover { opacity: 0.92; }
+.btn:active { transform: scale(0.98); }
+
+.btn-pokedex { background: var(--pokedex-red); }
+.btn-pokedex:hover { background: var(--pokedex-red-bright); }
+.btn-dark { background: #1e293b; border: 1px solid rgba(255, 255, 255, 0.2); }
+.btn-secondary { background: #334155; }
+.btn-success { background: var(--success); }
+
+.api-controls { display: flex; gap: 0.5rem; margin-top: 0.35rem; }
+.feedback { display: block; margin-top: 0.35rem; color: #fca5a5; font-size: 0.82rem; }
+
+/* Autocomplete Dropdown */
+.autocomplete-wrapper { position: relative; }
+
+.autocomplete-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #0b1120;
+  border: 1px solid var(--pokedex-red);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 50;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+}
+
+.autocomplete-dropdown.hidden { display: none; }
+
+.autocomplete-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  border-bottom: 1px solid #1e293b;
+  font-size: 0.88rem;
+}
+.autocomplete-item:hover { background: rgba(220, 38, 38, 0.22); }
+.autocomplete-item img {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+  background: #161f33;
+  border-radius: 6px;
+}
+.autocomplete-id { color: var(--muted); font-size: 0.78rem; }
+
+/* Identidade, Sprite e Badges de Tipo */
+.identity-card {
+  display: grid;
+  grid-template-columns: 115px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 600px) {
+  .identity-card { grid-template-columns: 1fr; }
+}
+
+.sprite-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.sprite-box {
+  background: #0b1120;
+  border: 2px solid var(--pokedex-red);
+  border-radius: 10px;
+  height: 115px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 12px rgba(220, 38, 38, 0.18);
+}
+.sprite-box img { width: 96px; height: 96px; image-rendering: pixelated; }
+
+.type-badges-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.type-badges-stack .type-badge-img {
+  height: 24px;
+  width: auto;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1.3fr 0.8fr; gap: 0.75rem; margin-bottom: 0.75rem; }
+
+@media (max-width: 650px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+
+/* Painel de Fraquezas, Resistências e Imunidades */
+.matchups-panel {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.matchup-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.matchup-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.weak-title { color: #fca5a5; }
+.resist-title { color: #6ee7b7; }
+.immune-title { color: #94a3b8; }
+
+.matchup-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.matchup-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #161f33;
+  border: 1px solid var(--border);
+  padding: 0.18rem 0.42rem;
+  border-radius: 6px;
+}
+
+.matchup-chip .type-badge-img {
+  height: 18px;
+}
+
+.mult-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.05rem 0.32rem;
+  border-radius: 4px;
+}
+
+.mult-4x { background: #dc2626; color: #ffffff; }
+.mult-2x { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+.mult-resist { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.mult-immune { background: #334155; color: #e2e8f0; }
+
+/* Painel de Experiência (XP) */
+.xp-panel {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-left: 3px solid #38bdf8;
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.xp-top-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.1fr 1fr;
+  gap: 0.65rem;
+  align-items: end;
+  margin-bottom: 0.6rem;
+}
+
+@media (max-width: 650px) {
+  .xp-top-row { grid-template-columns: 1fr; }
+}
+
+.xp-counter-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.92rem;
+  color: #7dd3fc;
+}
+
+.xp-counter-inputs input {
+  width: 72px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.xp-add-group {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.xp-bar-track {
+  width: 100%;
+  height: 10px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #334155;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+  transition: width 0.3s ease;
+}
+
+/* Atributos de Combate e HP Duplo */
+.combat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.stat-box {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.65rem;
+  text-align: center;
+}
+.stat-box.stat-up { border-color: var(--success); }
+.stat-box.stat-down { border-color: var(--danger); }
+
+.stat-label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.35rem; }
+.stat-box input { text-align: center; margin-bottom: 0.35rem; }
+.stat-final { display: block; font-size: 1.35rem; color: var(--accent); }
+.stat-final.inline-max { display: inline; font-size: 1.2rem; }
+
+.hp-dual-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.15rem 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.hp-dual-display input {
+  width: 58px;
+  padding: 0.2rem 0.3rem;
+  margin-bottom: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+.stat-mod { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 0.15rem; }
+.stat-box.stat-up .stat-mod { color: var(--success); font-weight: 700; }
+.stat-box.stat-down .stat-mod { color: var(--danger); font-weight: 700; }
+
+/* Barra de PP */
+.pp-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--pokedex-red);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.pp-values {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.pp-values input {
+  width: 75px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+/* Ícones Reais dos Tipos dos Jogos */
+.type-select-row { display: flex; align-items: center; gap: 0.5rem; }
+.type-badge-img { height: 22px; width: auto; border-radius: 4px; vertical-align: middle; flex-shrink: 0; }
+.type-fallback-pill {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+/* Cards de Golpes */
+.moves-list { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.25rem; }
+
+.move-card {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--pokedex-red);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.move-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.move-title-group { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.move-card-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.move-card-actions { display: flex; gap: 0.4rem; align-items: center; }
+.move-meta { font-size: 0.88rem; color: var(--text); margin-bottom: 0.6rem; }
+
+.move-subdivider {
+  font-size: 0.78rem;
+  letter-spacing: 0.5px;
+  color: #fca5a5;
+  text-align: center;
+  margin: 0.6rem 0 0.4rem;
+  font-weight: 700;
+}
+
+.move-bullets { list-style: none; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.move-bullets li { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+
+.btn-mini-roll {
+  background: #334155;
+  color: var(--text);
+  border: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+.btn-mini-roll:hover { background: var(--pokedex-red); }
+
+.btn-use-move {
+  background: var(--pokedex-red);
+  color: #fff;
+  border: none;
+  padding: 0.35rem 0.65rem;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.btn-use-move:hover { background: var(--pokedex-red-bright); }
+
+/* Formulário de Novo Golpe */
+.move-builder { border-top: 1px dashed var(--border); padding-top: 1rem; }
+.builder-title { font-size: 0.9rem; color: #fca5a5; margin-bottom: 0.5rem; }
+
+.move-form-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1.4fr 1fr 1fr;
+  gap: 0.6rem;
+}
+
+@media (max-width: 700px) {
+  .move-form-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.full-span { grid-column: 1 / -1; }
+
+/* Atributos Base e Perícias */
+.base-attr-list, .skills-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.attr-row, .skill-row {
+  display: grid;
+  grid-template-columns: 1fr 90px auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  background: #0b1120;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.attr-row { grid-template-columns: 1fr 90px auto; }
+.attr-row label, .skill-title { font-size: 0.9rem; color: var(--text); font-weight: 600; margin: 0; }
+
+.btn-roll {
+  background: #334155;
+  color: var(--text);
+  border: none;
+  padding: 0.4rem 0.65rem;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.btn-roll:hover { background: var(--pokedex-red); }
+
+.btn-del {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  padding: 0.35rem 0.55rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.add-skill-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 80px auto;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border);
+}
+
+.card-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.btn-link { background: none; border: none; color: var(--muted); cursor: pointer; text-decoration: underline; }
+
+.dice-log, .saved-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.dice-log li, .saved-list li {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.saved-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.empty-msg { color: var(--muted); font-style: italic; font-size: 0.85rem; }

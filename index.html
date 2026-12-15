@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Av. Pokémon Rpg — Pokédex &amp; Ficha</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="pokedex-header">
+    <div class="pokedex-brand">
+      <div class="pokedex-lens" title="Sensor Pokédex"></div>
+      <div class="pokedex-leds">
+        <span class="led led-red"></span>
+        <span class="led led-yellow"></span>
+        <span class="led led-green"></span>
+      </div>
+      <div class="brand-text">
+        <h1>Av. Pokémon Rpg</h1>
+        <span>Sistema Pokédex • Atributos, Tipos, XP &amp; Dados</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-load-jose" class="btn btn-dark" type="button">Exemplo: Jose (Zigzagoon)</button>
+      <button id="btn-save-sheet" class="btn btn-dark" type="button">Salvar na Box</button>
+      <button id="btn-copy-text" class="btn btn-success" type="button">Copiar Ficha</button>
+    </div>
+  </header>
+  <div class="pokedex-stripe"></div>
+
+  <main class="container">
+    <!-- Coluna Principal: Ficha -->
+    <section class="sheet-column">
+      <!-- Busca PokéAPI (Pokémon com Autocomplete Visual) -->
+      <div class="card pokedex-card api-bar">
+        <label for="api-search-input">Pesquisar Pokémon na Pokédex (PokéAPI):</label>
+        <div class="autocomplete-wrapper">
+          <div class="api-controls">
+            <input
+              type="text"
+              id="api-search-input"
+              autocomplete="off"
+              placeholder="Comece a digitar (ex: pikac, zigza, swampert)..."
+            />
+            <button id="btn-api-search" class="btn btn-pokedex" type="button">Buscar</button>
+          </div>
+          <div id="pokemon-autocomplete-list" class="autocomplete-dropdown hidden"></div>
+        </div>
+        <small id="api-feedback" class="feedback"></small>
+      </div>
+
+      <!-- Identidade, Tipos (API), Fraquezas/Resistências e Barra de XP -->
+      <div class="card pokedex-card identity-card">
+        <div class="sprite-column">
+          <div class="sprite-box">
+            <img id="char-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/263.png" alt="Sprite do Pokémon" />
+          </div>
+          <div id="char-types-badges" class="type-badges-stack" title="Tipos definidos pela PokéAPI"></div>
+        </div>
+
+        <div class="identity-fields">
+          <div class="grid-2">
+            <div class="field">
+              <label for="char-name">Nome do Pokémon</label>
+              <input type="text" id="char-name" placeholder="Ex: JOSE" />
+            </div>
+            <div class="field">
+              <label for="char-species">Espécie</label>
+              <input type="text" id="char-species" placeholder="Ex: ZIGZAGOON" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="char-ability">Habilidade</label>
+              <input type="text" id="char-ability" placeholder="Ex: Comilão" />
+            </div>
+            <div class="field">
+              <label for="char-nature">Nature (×1.2 / ×0.8)</label>
+              <select id="char-nature"></select>
+            </div>
+            <div class="field">
+              <label for="char-level">Nível (1 a 100)</label>
+              <input type="number" id="char-level" min="1" max="100" value="1" />
+            </div>
+          </div>
+
+          <!-- Painel Defensivo: Fraquezas, Resistências e Imunidades -->
+          <div class="matchups-panel">
+            <div class="matchup-group">
+              <span class="matchup-title weak-title">⚠️ Fraquezas (Dano Recebido)</span>
+              <div id="matchup-weaknesses" class="matchup-badges"></div>
+            </div>
+            <div class="matchup-group">
+              <span class="matchup-title resist-title">🛡️ Resistências</span>
+              <div id="matchup-resistances" class="matchup-badges"></div>
+            </div>
+            <div class="matchup-group">
+              <span class="matchup-title immune-title">🚫 Imunidades (0×)</span>
+              <div id="matchup-immunities" class="matchup-badges"></div>
+            </div>
+          </div>
+
+          <!-- Bloco de Experiência (XP) com Curva Travada pela API -->
+          <div class="xp-panel">
+            <div class="xp-top-row">
+              <div class="field">
+                <label>Curva de Evolução (PokéAPI)</label>
+                <div id="char-xp-curve-display" class="readonly-field" title="Definida automaticamente pela espécie na PokéAPI">
+                  Neutro (Nível × 10)
+                </div>
+              </div>
+              <div class="field">
+                <label for="xp-current">XP Atual / Meta</label>
+                <div class="xp-counter-inputs">
+                  <input type="number" id="xp-current" value="0" min="0" />
+                  <span>/ <strong id="xp-max">10</strong> XP</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="xp-gain-input">Ganhar XP</label>
+                <div class="xp-add-group">
+                  <input type="number" id="xp-gain-input" placeholder="Ex: 10" min="1" />
+                  <button type="button" id="btn-add-xp" class="btn btn-pokedex">+ XP</button>
+                </div>
+              </div>
+            </div>
+            <div class="xp-bar-track" title="Progresso para o próximo nível">
+              <div id="xp-progress-fill" class="xp-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="char-lore">História / Origem</label>
+            <textarea id="char-lore" rows="3" placeholder="Descreva a origem e personalidade do Pokémon..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atributos de Combate -->
+      <div class="card pokedex-card">
+        <h2 class="section-divider">ATRIBUTOS DE COMBATE</h2>
+        <p class="hint">Insira o <strong>Status Base</strong> acima para calcular o valor final. No HP, edite o valor da esquerda para controlar o dano em combate.</p>
+        <div class="combat-grid">
+          <div class="stat-box" id="box-hp">
+            <span class="stat-label">HP (ATUAL / MÁX)</span>
+            <input type="number" id="base-hp" value="38" min="0" title="Status Base HP (Pokédex)" />
+            <div class="hp-dual-display">
+              <input type="number" id="hp-current" value="11" min="0" title="HP Atual em Combate" />
+              <span>/ <strong class="stat-final inline-max" id="final-hp">11</strong></span>
+            </div>
+            <small class="stat-mod" id="mod-hp">Fixo (Sem Nature)</small>
+          </div>
+          <div class="stat-box" id="box-atk">
+            <span class="stat-label">ATAQUE</span>
+            <input type="number" id="base-atk" value="30" min="0" />
+            <strong class="stat-final" id="final-atk">5</strong>
+            <small class="stat-mod" id="mod-atk">×1.0</small>
+          </div>
+          <div class="stat-box" id="box-def">
+            <span class="stat-label">DEFESA</span>
+            <input type="number" id="base-def" value="41" min="0" />
+            <strong class="stat-final" id="final-def">5</strong>
+            <small class="stat-mod" id="mod-def">×1.0</small>
+          </div>
+          <div class="stat-box" id="box-spatk">
+            <span class="stat-label">ATK ESPECIAL</span>
+            <input type="number" id="base-spatk" value="30" min="0" />
+            <strong class="stat-final" id="final-spatk">5</strong>
+            <small class="stat-mod" id="mod-spatk">×1.0</small>
+          </div>
+          <div class="stat-box" id="box-spdef">
+            <span class="stat-label">DEF ESPECIAL</span>
+            <input type="number" id="base-spdef" value="41" min="0" />
+            <strong class="stat-final" id="final-spdef">5</strong>
+            <small class="stat-mod" id="mod-spdef">×1.0</small>
+          </div>
+          <div class="stat-box" id="box-spd">
+            <span class="stat-label">VELOCIDADE</span>
+            <input type="number" id="base-spd" value="60" min="0" />
+            <strong class="stat-final" id="final-spd">5</strong>
+            <small class="stat-mod" id="mod-spd">×1.0</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pontos de Poder (PP) e Golpes -->
+      <div class="card pokedex-card">
+        <h2 class="section-divider">PONTOS DE PODER (PP) &amp; GOLPES</h2>
+
+        <div class="pp-bar">
+          <div class="pp-counter">
+            <label for="pp-current">PP ATUAL / MÁXIMO (20 + NÍVEL)</label>
+            <div class="pp-values">
+              <input type="number" id="pp-current" value="21" min="0" />
+              <span>/ <strong id="pp-max">21</strong> PP</span>
+            </div>
+          </div>
+          <button type="button" id="btn-restore-all" class="btn btn-secondary">Centro Pokémon (Restaurar HP &amp; PP)</button>
+        </div>
+
+        <div id="moves-list" class="moves-list"></div>
+
+        <div class="move-builder">
+          <h3 class="builder-title">Adicionar Novo Golpe</h3>
+
+          <div class="autocomplete-wrapper" style="margin-bottom: 0.75rem;">
+            <div class="api-controls">
+              <input
+                type="text"
+                id="move-api-input"
+                autocomplete="off"
+                placeholder="Comece a digitar o ataque (ex: bubb, tack, thund)..."
+              />
+              <button type="button" id="btn-move-api-search" class="btn btn-pokedex">Puxar Nome &amp; Tipo</button>
+            </div>
+            <div id="move-autocomplete-list" class="autocomplete-dropdown hidden"></div>
+          </div>
+          <small id="move-api-feedback" class="feedback" style="margin-bottom: 0.75rem;"></small>
+
+          <form id="add-move-form" class="move-form-grid">
+            <div class="field type-select-field">
+              <label for="new-move-type">Tipo (Ícone do Jogo)</label>
+              <div class="type-select-row">
+                <select id="new-move-type"></select>
+                <img id="new-move-type-preview" class="type-badge-img" alt="Ícone do Tipo" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="new-move-name">Nome do Ataque</label>
+              <input type="text" id="new-move-name" placeholder="Ex: BOLHAS" required />
+            </div>
+            <div class="field">
+              <label for="new-move-category">Categoria</label>
+              <input type="text" id="new-move-category" placeholder="Ex: Especial" />
+            </div>
+            <div class="field">
+              <label for="new-move-range">Alcance</label>
+              <input type="text" id="new-move-range" placeholder="Ex: 9 metros" />
+            </div>
+            <div class="field">
+              <label for="new-move-accuracy">Precisão (Dado)</label>
+              <input type="text" id="new-move-accuracy" placeholder="Ex: 1d12" />
+            </div>
+            <div class="field">
+              <label for="new-move-power">Poder (Dado)</label>
+              <input type="text" id="new-move-power" placeholder="Ex: 1d8" />
+            </div>
+            <div class="field">
+              <label for="new-move-cost">Custo (PP)</label>
+              <input type="number" id="new-move-cost" placeholder="Ex: 2" min="0" required />
+            </div>
+            <div class="field">
+              <label for="new-move-target">Alvo/Área</label>
+              <input type="text" id="new-move-target" placeholder="Ex: Um adversário" />
+            </div>
+            <div class="field full-span">
+              <label for="new-move-effect">Efeito</label>
+              <textarea id="new-move-effect" rows="2" placeholder="Ex: 1 em 1d10 de chance de reduzir a Velocidade do adversário em um estágio."></textarea>
+            </div>
+            <div class="full-span">
+              <button type="submit" class="btn btn-pokedex" style="width: 100%;">+ Adicionar Golpe na Ficha</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Atributos Base -->
+      <div class="card pokedex-card">
+        <h2 class="section-divider">ATRIBUTOS BASE</h2>
+        <div class="base-attr-list">
+          <div class="attr-row">
+            <label for="attr-fisico">FÍSICO</label>
+            <input type="text" id="attr-fisico" value="1d4" />
+            <button type="button" class="btn-roll" data-source="FÍSICO" data-target="attr-fisico">🎲 Rolar</button>
+          </div>
+          <div class="attr-row">
+            <label for="attr-habilidade">HABILIDADE</label>
+            <input type="text" id="attr-habilidade" value="1d4" />
+            <button type="button" class="btn-roll" data-source="HABILIDADE" data-target="attr-habilidade">🎲 Rolar</button>
+          </div>
+          <div class="attr-row">
+            <label for="attr-resistencia">RESISTÊNCIA</label>
+            <input type="text" id="attr-resistencia" value="1d4" />
+            <button type="button" class="btn-roll" data-source="RESISTÊNCIA" data-target="attr-resistencia">🎲 Rolar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Perícias Dinâmicas -->
+      <div class="card pokedex-card">
+        <h2 class="section-divider">PERÍCIAS</h2>
+        <div id="skills-list" class="skills-list"></div>
+
+        <form id="add-skill-form" class="add-skill-form">
+          <input type="text" id="new-skill-name" placeholder="Nova perícia (ex: FURTIVIDADE)" required />
+          <input type="text" id="new-skill-attr" placeholder="Atributo (ex: FÍS)" required />
+          <input type="text" id="new-skill-dice" value="1d4" placeholder="Dado (ex: 1d4)" required />
+          <button type="submit" class="btn btn-pokedex">+ Adicionar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Coluna Lateral: Testador de Dados e Box de Fichas -->
+    <aside class="sidebar-column">
+      <div class="card pokedex-card">
+        <div class="card-header-flex">
+          <h3>Testador de Dados</h3>
+          <button id="btn-clear-log" class="btn-link" type="button">Limpar</button>
+        </div>
+
+        <div class="api-controls" style="margin-bottom: 1rem;">
+          <input
+            type="text"
+            id="custom-dice-input"
+            list="dice-presets"
+            placeholder="Ex: 1d6, 2d4+1, 10d20"
+          />
+          <datalist id="dice-presets">
+            <option value="1d4"></option>
+            <option value="1d6"></option>
+            <option value="1d8"></option>
+            <option value="1d10"></option>
+            <option value="1d12"></option>
+            <option value="1d20"></option>
+          </datalist>
+          <button id="btn-roll-custom" class="btn btn-pokedex" type="button">Rolar</button>
+        </div>
+
+        <ul id="dice-log" class="dice-log">
+          <li class="empty-msg">Clique em "Rolar" ou digite uma expressão acima.</li>
+        </ul>
+      </div>
+
+      <div class="card pokedex-card">
+        <h3>Box de Fichas Salvas</h3>
+        <ul id="saved-sheets-list" class="saved-list">
+          <li class="empty-msg">Nenhuma ficha salva ainda.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
