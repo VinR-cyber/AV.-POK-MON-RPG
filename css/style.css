@@ -628,3 +628,32 @@ label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0
 
 .saved-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .empty-msg { color: var(--muted); font-style: italic; font-size: 0.85rem; }
+.box-capacity-badge {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  color: #7dd3fc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+
+.box-capacity-badge.box-full {
+  border-color: var(--danger);
+  color: #fca5a5;
+}
+.base-stat-badge {
+  display: inline-block;
+  background: #111827;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 5px;
+  margin-bottom: 0.4rem;
+  user-select: none;
+}
+
+.base-stat-badge strong {
+  color: #7dd3fc;
+}

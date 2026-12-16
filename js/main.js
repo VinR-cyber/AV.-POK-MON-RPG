@@ -19,7 +19,12 @@ import {
   buscarPokemonNaAPI,
   buscarGolpeNaAPI
 } from "./pokeapi.js";
-import { listarFichas, salvarFichaNoStorage, excluirFichaDoStorage } from "./storage.js";
+import {
+  MAX_FICHAS,
+  listarFichas,
+  salvarFichaNoStorage,
+  excluirFichaDoStorage
+} from "./storage.js";
 
 // Estado controlado 100% pela PokéAPI (não editável manualmente na interface)
 let tiposAtivos = ["normal"];
@@ -203,29 +208,29 @@ function atualizarCalculosCombate() {
   const nivel = limitarNivel(document.getElementById("char-level").value);
   const natureKey = document.getElementById("char-nature").value;
 
-  // Recalcula HP Máximo e sincroniza HP Atual se estava cheio
+  // Recalcula HP Máximo a partir do Status Base bloqueado e sincroniza HP Atual se estava cheio
   const hpMaxEl = document.getElementById("final-hp");
   const hpCurrentEl = document.getElementById("hp-current");
   const hpMaxAnterior = Number(hpMaxEl.textContent) || 11;
-  const novoHpMax = calcularHP(document.getElementById("base-hp").value, nivel);
+  const novoHpMax = calcularHP(document.getElementById("base-hp").textContent, nivel);
 
   hpMaxEl.textContent = novoHpMax;
   if (Number(hpCurrentEl.value) === hpMaxAnterior || Number(hpCurrentEl.value) > novoHpMax) {
     hpCurrentEl.value = novoHpMax;
   }
 
-  // Recalcula os 5 atributos afetados por Nature
+  // Recalcula os 5 atributos afetados por Nature a partir dos Status Base bloqueados
   const mapaAtributos = [
-    { key: "atk", inputId: "base-atk", finalId: "final-atk" },
-    { key: "def", inputId: "base-def", finalId: "final-def" },
-    { key: "spAtk", inputId: "base-spatk", finalId: "final-spatk" },
-    { key: "spDef", inputId: "base-spdef", finalId: "final-spdef" },
-    { key: "spd", inputId: "base-spd", finalId: "final-spd" }
+    { key: "atk", baseId: "base-atk", finalId: "final-atk" },
+    { key: "def", baseId: "base-def", finalId: "final-def" },
+    { key: "spAtk", baseId: "base-spatk", finalId: "final-spatk" },
+    { key: "spDef", baseId: "base-spdef", finalId: "final-spdef" },
+    { key: "spd", baseId: "base-spd", finalId: "final-spd" }
   ];
 
-  mapaAtributos.forEach(({ key, inputId, finalId }) => {
+  mapaAtributos.forEach(({ key, baseId, finalId }) => {
     const mult = obterMultiplicadorNature(natureKey, key);
-    const baseVal = document.getElementById(inputId).value;
+    const baseVal = document.getElementById(baseId).textContent;
     document.getElementById(finalId).textContent = calcularAtributo(baseVal, nivel, mult);
     atualizarVisualNature(key, mult);
   });
@@ -419,12 +424,68 @@ function renderizarPericias() {
   });
 }
 
-// Preenche a ficha com o exemplo padrão (Jose - Zigzagoon)
-function carregarExemploJose() {
-  fichaAtualId = "exemplo-jose";
+// Zera todos os campos da ficha para criar um novo personagem do zero
+function limparFicha() {
+  fichaAtualId = null;
   tiposAtivos = ["normal"];
   curvaXpAtual = "neutro";
 
+  document.getElementById("api-search-input").value = "";
+  document.getElementById("api-feedback").textContent = "";
+  document.getElementById("char-name").value = "";
+  document.getElementById("char-species").value = "";
+  document.getElementById("char-ability").value = "";
+  document.getElementById("char-nature").value = "hardy";
+  document.getElementById("char-level").value = 1;
+  document.getElementById("xp-current").value = 0;
+  document.getElementById("xp-gain-input").value = "";
+  document.getElementById("char-lore").value = "";
+  document.getElementById("char-sprite").src =
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png";
+
+  document.getElementById("base-hp").textContent = 0;
+  document.getElementById("base-atk").textContent = 0;
+  document.getElementById("base-def").textContent = 0;
+  document.getElementById("base-spatk").textContent = 0;
+  document.getElementById("base-spdef").textContent = 0;
+  document.getElementById("base-spd").textContent = 0;
+
+  document.getElementById("hp-current").value = 11;
+  document.getElementById("pp-current").value = 21;
+
+  document.getElementById("attr-fisico").value = "1d4";
+  document.getElementById("attr-habilidade").value = "1d4";
+  document.getElementById("attr-resistencia").value = "1d4";
+
+  golpes = [];
+  pericias = [
+    { nome: "INFLUÊNCIA", atributo: "HAB", dado: "1d4" },
+    { nome: "INTIMIDAR", atributo: "HAB/FÍS", dado: "1d4" },
+    { nome: "PERCEPÇÃO", atributo: "HAB", dado: "1d4" },
+    { nome: "ESQUIVA", atributo: "FÍS", dado: "1d4" },
+    { nome: "TENACIDADE", atributo: "RES", dado: "1d4" }
+  ];
+
+  document.getElementById("add-move-form").reset();
+  document.getElementById("move-api-input").value = "";
+  document.getElementById("move-api-feedback").textContent = "";
+  atualizarPreviewIconeTipo();
+
+  atualizarTiposEMatchups();
+  atualizarExibicaoCurvaXP();
+  atualizarCalculosCombate();
+  renderizarGolpes();
+  renderizarPericias();
+}
+
+// Preenche a ficha com o exemplo padrão (Jose - Zigzagoon)
+function carregarExemploJose() {
+  fichaAtualId = null;
+  tiposAtivos = ["normal"];
+  curvaXpAtual = "neutro";
+
+  document.getElementById("api-search-input").value = "";
+  document.getElementById("api-feedback").textContent = "";
   document.getElementById("char-name").value = "JOSE";
   document.getElementById("char-species").value = "ZIGZAGOON";
   document.getElementById("char-ability").value = "Comilão";
@@ -436,12 +497,12 @@ function carregarExemploJose() {
   document.getElementById("char-sprite").src =
     "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/263.png";
 
-  document.getElementById("base-hp").value = 38;
-  document.getElementById("base-atk").value = 30;
-  document.getElementById("base-def").value = 41;
-  document.getElementById("base-spatk").value = 30;
-  document.getElementById("base-spdef").value = 41;
-  document.getElementById("base-spd").value = 60;
+  document.getElementById("base-hp").textContent = 38;
+  document.getElementById("base-atk").textContent = 30;
+  document.getElementById("base-def").textContent = 41;
+  document.getElementById("base-spatk").textContent = 30;
+  document.getElementById("base-spdef").textContent = 41;
+  document.getElementById("base-spd").textContent = 60;
 
   document.getElementById("hp-current").value = 11;
   document.getElementById("pp-current").value = 21;
@@ -498,12 +559,12 @@ async function executarImportacaoPokemon(termo) {
     atualizarTiposEMatchups();
     atualizarExibicaoCurvaXP();
 
-    document.getElementById("base-hp").value = dados.baseStats.hp;
-    document.getElementById("base-atk").value = dados.baseStats.atk;
-    document.getElementById("base-def").value = dados.baseStats.def;
-    document.getElementById("base-spatk").value = dados.baseStats.spAtk;
-    document.getElementById("base-spdef").value = dados.baseStats.spDef;
-    document.getElementById("base-spd").value = dados.baseStats.spd;
+    document.getElementById("base-hp").textContent = dados.baseStats.hp;
+    document.getElementById("base-atk").textContent = dados.baseStats.atk;
+    document.getElementById("base-def").textContent = dados.baseStats.def;
+    document.getElementById("base-spatk").textContent = dados.baseStats.spAtk;
+    document.getElementById("base-spdef").textContent = dados.baseStats.spDef;
+    document.getElementById("base-spd").textContent = dados.baseStats.spd;
 
     atualizarCalculosCombate();
     const nomesTipos = tiposAtivos.map((t) => TIPOS_POKEMON[t]?.nome || t).join(" / ");
@@ -713,10 +774,16 @@ ${listaPericiasTexto}`;
   });
 }
 
-// Atualiza a lista lateral de fichas salvas no localStorage (Box)
+// Atualiza a lista lateral de fichas salvas no localStorage (Box de até 5 slots)
 function renderizarFichasSalvas() {
   const lista = document.getElementById("saved-sheets-list");
+  const badge = document.getElementById("box-capacity-badge");
   const fichas = listarFichas();
+
+  if (badge) {
+    badge.textContent = `${fichas.length} / ${MAX_FICHAS}`;
+    badge.classList.toggle("box-full", fichas.length >= MAX_FICHAS);
+  }
 
   if (fichas.length === 0) {
     lista.innerHTML = `<li class="empty-msg">Nenhuma ficha salva ainda.</li>`;
@@ -753,12 +820,12 @@ function renderizarFichasSalvas() {
       document.getElementById("xp-current").value = alvo.xpAtual ?? 0;
       document.getElementById("char-lore").value = alvo.lore;
       document.getElementById("char-sprite").src = alvo.sprite;
-      document.getElementById("base-hp").value = alvo.baseStats.hp;
-      document.getElementById("base-atk").value = alvo.baseStats.atk;
-      document.getElementById("base-def").value = alvo.baseStats.def;
-      document.getElementById("base-spatk").value = alvo.baseStats.spAtk;
-      document.getElementById("base-spdef").value = alvo.baseStats.spDef;
-      document.getElementById("base-spd").value = alvo.baseStats.spd;
+      document.getElementById("base-hp").textContent = alvo.baseStats.hp;
+      document.getElementById("base-atk").textContent = alvo.baseStats.atk;
+      document.getElementById("base-def").textContent = alvo.baseStats.def;
+      document.getElementById("base-spatk").textContent = alvo.baseStats.spAtk;
+      document.getElementById("base-spdef").textContent = alvo.baseStats.spDef;
+      document.getElementById("base-spd").textContent = alvo.baseStats.spd;
       document.getElementById("attr-fisico").value = alvo.attrBase.fisico;
       document.getElementById("attr-habilidade").value = alvo.attrBase.habilidade;
       document.getElementById("attr-resistencia").value = alvo.attrBase.resistencia;
@@ -776,6 +843,9 @@ function renderizarFichasSalvas() {
 
   lista.querySelectorAll(".btn-remove").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (fichaAtualId === btn.dataset.id) {
+        fichaAtualId = null;
+      }
       excluirFichaDoStorage(btn.dataset.id);
       renderizarFichasSalvas();
     });
@@ -790,16 +860,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("new-move-type").addEventListener("change", atualizarPreviewIconeTipo);
 
-  [
-    "char-level",
-    "char-nature",
-    "base-hp",
-    "base-atk",
-    "base-def",
-    "base-spatk",
-    "base-spdef",
-    "base-spd"
-  ].forEach((id) => {
+  ["char-level", "char-nature"].forEach((id) => {
     const evento = id === "char-nature" ? "change" : "input";
     document.getElementById(id).addEventListener(evento, atualizarCalculosCombate);
   });
@@ -906,12 +967,12 @@ document.addEventListener("DOMContentLoaded", () => {
       hpAtual: document.getElementById("hp-current").value,
       ppAtual: document.getElementById("pp-current").value,
       baseStats: {
-        hp: document.getElementById("base-hp").value,
-        atk: document.getElementById("base-atk").value,
-        def: document.getElementById("base-def").value,
-        spAtk: document.getElementById("base-spatk").value,
-        spDef: document.getElementById("base-spdef").value,
-        spd: document.getElementById("base-spd").value
+        hp: document.getElementById("base-hp").textContent,
+        atk: document.getElementById("base-atk").textContent,
+        def: document.getElementById("base-def").textContent,
+        spAtk: document.getElementById("base-spatk").textContent,
+        spDef: document.getElementById("base-spdef").textContent,
+        spd: document.getElementById("base-spd").textContent
       },
       attrBase: {
         fisico: document.getElementById("attr-fisico").value,
@@ -921,12 +982,19 @@ document.addEventListener("DOMContentLoaded", () => {
       golpes: [...golpes],
       pericias: [...pericias]
     };
+
+    const resultado = salvarFichaNoStorage(ficha);
+    if (!resultado.sucesso) {
+      alert(resultado.mensagem);
+      return;
+    }
+
     fichaAtualId = ficha.id;
-    salvarFichaNoStorage(ficha);
     renderizarFichasSalvas();
-    alert("Ficha salva na Box!");
+    alert(`Ficha salva na Box! (${resultado.total}/${MAX_FICHAS})`);
   });
 
+  document.getElementById("btn-clear-sheet").addEventListener("click", limparFicha);
   document.getElementById("btn-load-jose").addEventListener("click", carregarExemploJose);
   document.getElementById("btn-copy-text").addEventListener("click", copiarFichaFormatada);
   document.getElementById("btn-clear-log").addEventListener("click", () => {

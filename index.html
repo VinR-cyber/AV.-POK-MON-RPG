@@ -22,6 +22,7 @@
     </div>
 
     <div class="topbar-actions">
+      <button id="btn-clear-sheet" class="btn btn-dark" type="button">Limpar Ficha</button>
       <button id="btn-load-jose" class="btn btn-dark" type="button">Exemplo: Jose (Zigzagoon)</button>
       <button id="btn-save-sheet" class="btn btn-dark" type="button">Salvar na Box</button>
       <button id="btn-copy-text" class="btn btn-success" type="button">Copiar Ficha</button>
@@ -138,14 +139,14 @@
         </div>
       </div>
 
-      <!-- Atributos de Combate -->
+      <!-- Atributos de Combate (Status Base travados pela PokéAPI) -->
       <div class="card pokedex-card">
         <h2 class="section-divider">ATRIBUTOS DE COMBATE</h2>
-        <p class="hint">Insira o <strong>Status Base</strong> acima para calcular o valor final. No HP, edite o valor da esquerda para controlar o dano em combate.</p>
+        <p class="hint"><strong>Status Base</strong> importados automaticamente da PokéAPI. No HP, edite o valor da esquerda para controlar o dano em combate.</p>
         <div class="combat-grid">
           <div class="stat-box" id="box-hp">
             <span class="stat-label">HP (ATUAL / MÁX)</span>
-            <input type="number" id="base-hp" value="38" min="0" title="Status Base HP (Pokédex)" />
+            <span class="base-stat-badge" title="Status Base HP (PokéAPI)">Base: <strong id="base-hp">38</strong></span>
             <div class="hp-dual-display">
               <input type="number" id="hp-current" value="11" min="0" title="HP Atual em Combate" />
               <span>/ <strong class="stat-final inline-max" id="final-hp">11</strong></span>
@@ -154,31 +155,31 @@
           </div>
           <div class="stat-box" id="box-atk">
             <span class="stat-label">ATAQUE</span>
-            <input type="number" id="base-atk" value="30" min="0" />
+            <span class="base-stat-badge" title="Status Base Ataque (PokéAPI)">Base: <strong id="base-atk">30</strong></span>
             <strong class="stat-final" id="final-atk">5</strong>
             <small class="stat-mod" id="mod-atk">×1.0</small>
           </div>
           <div class="stat-box" id="box-def">
             <span class="stat-label">DEFESA</span>
-            <input type="number" id="base-def" value="41" min="0" />
+            <span class="base-stat-badge" title="Status Base Defesa (PokéAPI)">Base: <strong id="base-def">41</strong></span>
             <strong class="stat-final" id="final-def">5</strong>
             <small class="stat-mod" id="mod-def">×1.0</small>
           </div>
           <div class="stat-box" id="box-spatk">
             <span class="stat-label">ATK ESPECIAL</span>
-            <input type="number" id="base-spatk" value="30" min="0" />
+            <span class="base-stat-badge" title="Status Base Atk Especial (PokéAPI)">Base: <strong id="base-spatk">30</strong></span>
             <strong class="stat-final" id="final-spatk">5</strong>
             <small class="stat-mod" id="mod-spatk">×1.0</small>
           </div>
           <div class="stat-box" id="box-spdef">
             <span class="stat-label">DEF ESPECIAL</span>
-            <input type="number" id="base-spdef" value="41" min="0" />
+            <span class="base-stat-badge" title="Status Base Def Especial (PokéAPI)">Base: <strong id="base-spdef">41</strong></span>
             <strong class="stat-final" id="final-spdef">5</strong>
             <small class="stat-mod" id="mod-spdef">×1.0</small>
           </div>
           <div class="stat-box" id="box-spd">
             <span class="stat-label">VELOCIDADE</span>
-            <input type="number" id="base-spd" value="60" min="0" />
+            <span class="base-stat-badge" title="Status Base Velocidade (PokéAPI)">Base: <strong id="base-spd">60</strong></span>
             <strong class="stat-final" id="final-spd">5</strong>
             <small class="stat-mod" id="mod-spd">×1.0</small>
           </div>
@@ -334,7 +335,10 @@
       </div>
 
       <div class="card pokedex-card">
-        <h3>Box de Fichas Salvas</h3>
+        <div class="card-header-flex">
+          <h3>Box de Fichas Salvas</h3>
+          <span id="box-capacity-badge" class="box-capacity-badge">0 / 5</span>
+        </div>
         <ul id="saved-sheets-list" class="saved-list">
           <li class="empty-msg">Nenhuma ficha salva ainda.</li>
         </ul>
