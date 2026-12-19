@@ -21,6 +21,7 @@ import {
 } from "./pokeapi.js";
 import {
   MAX_FICHAS,
+  gerarIdFicha,
   listarFichas,
   salvarFichaNoStorage,
   excluirFichaDoStorage
@@ -55,6 +56,55 @@ let golpes = [
 ];
 
 let fichaAtualId = null;
+
+// Evita que caracteres especiais nos nomes quebrem o HTML da Box
+function escaparHtml(texto) {
+  return String(texto ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+// Verifica a regra exata da habilidade ASH (+5 nos atributos de RPG, exceto HP)
+function obterBonusAsh() {
+  const habilidade = document.getElementById("char-ability").value.trim();
+  return habilidade === "ASH" ? 5 : 0;
+}
+
+// Atualiza o indicador na Box mostrando se o próximo save cria nova ficha ou atualiza uma aberta
+function atualizarStatusEdicaoBox() {
+  const statusEl = document.getElementById("box-editing-status");
+  if (!statusEl) return;
+
+  if (!fichaAtualId) {
+    statusEl.classList.remove("is-editing");
+    statusEl.innerHTML = `<span>Próximo save: <strong>Nova ficha</strong></span>`;
+    return;
+  }
+
+  const fichaSalva = listarFichas().find((item) => String(item.id) === String(fichaAtualId));
+  if (!fichaSalva) {
+    fichaAtualId = null;
+    statusEl.classList.remove("is-editing");
+    statusEl.innerHTML = `<span>Próximo save: <strong>Nova ficha</strong></span>`;
+    return;
+  }
+
+  const nome = escaparHtml(fichaSalva.nome || "Sem nome");
+  const especie = escaparHtml(fichaSalva.especie || "?");
+  statusEl.classList.add("is-editing");
+  statusEl.innerHTML = `
+    <span>Editando: <strong>${nome} (${especie})</strong></span>
+    <button type="button" id="btn-unlink-sheet" class="btn-unlink" title="Desvincula deste slot para salvar como uma nova ficha">Nova cópia</button>
+  `;
+
+  document.getElementById("btn-unlink-sheet").addEventListener("click", () => {
+    fichaAtualId = null;
+    atualizarStatusEdicaoBox();
+  });
+}
 
 // Preenche o seletor de Natures a partir da tabela em formulas.js
 function popularSeletorNatures() {
@@ -133,21 +183,27 @@ function atualizarExibicaoCurvaXP() {
   display.textContent = CURVAS_XP[curvaXpAtual]?.label || "Neutro (Nível × 10)";
 }
 
-// Destaca visualmente nos cards qual atributo foi aumentado (×1.2) ou reduzido (×0.8) pela Nature
-function atualizarVisualNature(statKey, multiplicador) {
+// Destaca visualmente modificadores de Nature e o bônus +5 da habilidade ASH
+function atualizarVisualNature(statKey, multiplicador, bonusAsh = 0) {
   const box = document.getElementById(`box-${statKey.toLowerCase()}`);
   const modLabel = document.getElementById(`mod-${statKey.toLowerCase()}`);
   if (!box || !modLabel) return;
 
-  box.classList.remove("stat-up", "stat-down");
+  box.classList.remove("stat-up", "stat-down", "stat-ash");
+  if (bonusAsh > 0) {
+    box.classList.add("stat-ash");
+  }
+
+  const sufixoAsh = bonusAsh > 0 ? " • +5 ASH" : "";
+
   if (multiplicador > 1) {
     box.classList.add("stat-up");
-    modLabel.textContent = "▲ ×1.2";
+    modLabel.textContent = `▲ ×1.2${sufixoAsh}`;
   } else if (multiplicador < 1) {
     box.classList.add("stat-down");
-    modLabel.textContent = "▼ ×0.8";
+    modLabel.textContent = `▼ ×0.8${sufixoAsh}`;
   } else {
-    modLabel.textContent = "×1.0";
+    modLabel.textContent = `×1.0${sufixoAsh}`;
   }
 }
 
@@ -183,7 +239,7 @@ function adicionarXP(quantidade) {
 
   levelInput.value = nivel;
   xpInput.value = xpAtual;
-  atualizarCalculosCombate();
+  atualizarCalculosCombate(true);
 
   const hora = new Date().toLocaleTimeString("pt-BR", {
     hour: "2-digit",
@@ -193,33 +249,37 @@ function adicionarXP(quantidade) {
 
   if (subiuNivel) {
     adicionarItemNoLog(
-      `<strong>[${hora}] 🎉 LEVEL UP! ${nomeChar}</strong> ganhou +${ganho} XP e alcançou o <strong>Nível ${nivel}</strong>!`
+      `<strong>[${hora}] 🎉 LEVEL UP! ${escaparHtml(nomeChar)}</strong> ganhou +${ganho} XP e alcançou o <strong>Nível ${nivel}</strong>!`
     );
   } else {
     const meta = calcularXPMaximo(nivel, curvaXpAtual);
     adicionarItemNoLog(
-      `<strong>[${hora}] ${nomeChar}:</strong> ganhou <strong>+${ganho} XP</strong> (${xpAtual}/${meta} XP).`
+      `<strong>[${hora}] ${escaparHtml(nomeChar)}:</strong> ganhou <strong>+${ganho} XP</strong> (${xpAtual}/${meta} XP).`
     );
   }
 }
 
-// Recalcula HP Máximo, Atributos de Combate, PP Máximo e Barra de XP
-function atualizarCalculosCombate() {
+// Recalcula HP Máximo, Atributos de Combate (+5 se habilidade === "ASH"), PP Máximo e Barra de XP
+function atualizarCalculosCombate(sincronizarAtuais = true) {
   const nivel = limitarNivel(document.getElementById("char-level").value);
   const natureKey = document.getElementById("char-nature").value;
+  const bonusAsh = obterBonusAsh();
 
-  // Recalcula HP Máximo a partir do Status Base bloqueado e sincroniza HP Atual se estava cheio
+  // HP não recebe bônus da habilidade ASH
   const hpMaxEl = document.getElementById("final-hp");
   const hpCurrentEl = document.getElementById("hp-current");
   const hpMaxAnterior = Number(hpMaxEl.textContent) || 11;
   const novoHpMax = calcularHP(document.getElementById("base-hp").textContent, nivel);
 
   hpMaxEl.textContent = novoHpMax;
-  if (Number(hpCurrentEl.value) === hpMaxAnterior || Number(hpCurrentEl.value) > novoHpMax) {
+  if (
+    sincronizarAtuais &&
+    (Number(hpCurrentEl.value) === hpMaxAnterior || Number(hpCurrentEl.value) > novoHpMax)
+  ) {
     hpCurrentEl.value = novoHpMax;
   }
 
-  // Recalcula os 5 atributos afetados por Nature a partir dos Status Base bloqueados
+  // Recalcula os 5 atributos de RPG (soma +5 direto no atributo final quando habilidade === "ASH")
   const mapaAtributos = [
     { key: "atk", baseId: "base-atk", finalId: "final-atk" },
     { key: "def", baseId: "base-def", finalId: "final-def" },
@@ -231,8 +291,9 @@ function atualizarCalculosCombate() {
   mapaAtributos.forEach(({ key, baseId, finalId }) => {
     const mult = obterMultiplicadorNature(natureKey, key);
     const baseVal = document.getElementById(baseId).textContent;
-    document.getElementById(finalId).textContent = calcularAtributo(baseVal, nivel, mult);
-    atualizarVisualNature(key, mult);
+    const atributoRpg = calcularAtributo(baseVal, nivel, mult) + bonusAsh;
+    document.getElementById(finalId).textContent = atributoRpg;
+    atualizarVisualNature(key, mult, bonusAsh);
   });
 
   // Recalcula PP Máximo (20 + Nível)
@@ -242,7 +303,10 @@ function atualizarCalculosCombate() {
   const novoPpMax = calcularPPMaximo(nivel);
 
   ppMaxEl.textContent = novoPpMax;
-  if (Number(ppCurrentEl.value) === ppMaxAnterior || Number(ppCurrentEl.value) > novoPpMax) {
+  if (
+    sincronizarAtuais &&
+    (Number(ppCurrentEl.value) === ppMaxAnterior || Number(ppCurrentEl.value) > novoPpMax)
+  ) {
     ppCurrentEl.value = novoPpMax;
   }
 
@@ -281,7 +345,7 @@ function registrarRolagem(origem, notacao) {
       : "";
 
   adicionarItemNoLog(
-    `<strong>[${hora}] ${origem}:</strong> ${resultado.texto} <code>[${resultado.rolagens.join(", ")}]${modTexto}</code> ➔ <strong>${resultado.total}</strong>`
+    `<strong>[${hora}] ${escaparHtml(origem)}:</strong> ${resultado.texto} <code>[${resultado.rolagens.join(", ")}]${modTexto}</code> ➔ <strong>${resultado.total}</strong>`
   );
 }
 
@@ -311,7 +375,7 @@ function usarGolpe(index) {
   const nomeChar = document.getElementById("char-name").value || "Pokémon";
 
   adicionarItemNoLog(
-    `<strong>[${hora}] ${nomeChar} usou ${golpe.nome}:</strong> -${custo} PP ➔ Restam <strong>${restante}/${ppMax} PP</strong>`
+    `<strong>[${hora}] ${escaparHtml(nomeChar)} usou ${escaparHtml(golpe.nome)}:</strong> -${custo} PP ➔ Restam <strong>${restante}/${ppMax} PP</strong>`
   );
 }
 
@@ -331,37 +395,37 @@ function renderizarGolpes() {
     card.className = "move-card";
 
     const btnPrecisao = g.precisao
-      ? `<button type="button" class="btn-mini-roll" data-roll="${g.precisao}" data-label="${g.nome} (Precisão)">🎲 Rolar</button>`
+      ? `<button type="button" class="btn-mini-roll" data-roll="${escaparHtml(g.precisao)}" data-label="${escaparHtml(g.nome)} (Precisão)">🎲 Rolar</button>`
       : "";
     const btnPoder = g.poder
-      ? `<button type="button" class="btn-mini-roll" data-roll="${g.poder}" data-label="${g.nome} (Poder)">🎲 Rolar</button>`
+      ? `<button type="button" class="btn-mini-roll" data-roll="${escaparHtml(g.poder)}" data-label="${escaparHtml(g.nome)} (Poder)">🎲 Rolar</button>`
       : "";
 
     card.innerHTML = `
       <div class="move-card-header">
         <div class="move-title-group">
           ${criarHtmlBadgeTipo(tipoKey)}
-          <span class="move-card-title">${g.nome}</span>
+          <span class="move-card-title">${escaparHtml(g.nome)}</span>
         </div>
         <div class="move-card-actions">
-          <button type="button" class="btn-use-move" data-index="${index}">⚡ Usar (${g.custo} PP)</button>
+          <button type="button" class="btn-use-move" data-index="${index}">⚡ Usar (${Number(g.custo) || 0} PP)</button>
           <button type="button" class="btn-del" data-index="${index}" title="Remover golpe">✕</button>
         </div>
       </div>
       <div class="move-meta">
-        <div><strong>Categoria:</strong> ${g.categoria || "-"}</div>
-        <div><strong>Alcance:</strong> ${g.alcance || "-"}</div>
+        <div><strong>Categoria:</strong> ${escaparHtml(g.categoria || "-")}</div>
+        <div><strong>Alcance:</strong> ${escaparHtml(g.alcance || "-")}</div>
       </div>
       <div class="move-subdivider">━━━━━━━━━━━ COMBATE ━━━━━━━━━━━</div>
       <ul class="move-bullets">
-        <li>- <strong>Precisão:</strong> ${g.precisao || "-"} ${btnPrecisao}</li>
-        <li>- <strong>Poder:</strong> ${g.poder || "-"} ${btnPoder}</li>
-        <li>- <strong>Custo:</strong> ${g.custo} PP</li>
-        <li>- <strong>Alvo/Área:</strong> ${g.alvo || "-"}</li>
+        <li>- <strong>Precisão:</strong> ${escaparHtml(g.precisao || "-")} ${btnPrecisao}</li>
+        <li>- <strong>Poder:</strong> ${escaparHtml(g.poder || "-")} ${btnPoder}</li>
+        <li>- <strong>Custo:</strong> ${Number(g.custo) || 0} PP</li>
+        <li>- <strong>Alvo/Área:</strong> ${escaparHtml(g.alvo || "-")}</li>
       </ul>
       <div class="move-subdivider">━━━━━━━━━━━ EFEITO ━━━━━━━━━━━</div>
       <ul class="move-bullets">
-        <li>- ${g.efeito || "Sem efeito adicional."}</li>
+        <li>- ${escaparHtml(g.efeito || "Sem efeito adicional.")}</li>
       </ul>
     `;
     container.appendChild(card);
@@ -395,8 +459,8 @@ function renderizarPericias() {
     const row = document.createElement("div");
     row.className = "skill-row";
     row.innerHTML = `
-      <span class="skill-title">${pericia.nome} (${pericia.atributo})</span>
-      <input type="text" value="${pericia.dado}" data-index="${index}" class="skill-dice-input" />
+      <span class="skill-title">${escaparHtml(pericia.nome)} (${escaparHtml(pericia.atributo)})</span>
+      <input type="text" value="${escaparHtml(pericia.dado)}" data-index="${index}" class="skill-dice-input" />
       <button type="button" class="btn-roll" data-index="${index}">🎲 Rolar</button>
       <button type="button" class="btn-del" data-index="${index}" title="Remover perícia">✕</button>
     `;
@@ -450,9 +514,6 @@ function limparFicha() {
   document.getElementById("base-spdef").textContent = 0;
   document.getElementById("base-spd").textContent = 0;
 
-  document.getElementById("hp-current").value = 11;
-  document.getElementById("pp-current").value = 21;
-
   document.getElementById("attr-fisico").value = "1d4";
   document.getElementById("attr-habilidade").value = "1d4";
   document.getElementById("attr-resistencia").value = "1d4";
@@ -473,9 +534,12 @@ function limparFicha() {
 
   atualizarTiposEMatchups();
   atualizarExibicaoCurvaXP();
-  atualizarCalculosCombate();
+  atualizarCalculosCombate(true);
+  document.getElementById("hp-current").value = document.getElementById("final-hp").textContent;
+  document.getElementById("pp-current").value = document.getElementById("pp-max").textContent;
   renderizarGolpes();
   renderizarPericias();
+  atualizarStatusEdicaoBox();
 }
 
 // Preenche a ficha com o exemplo padrão (Jose - Zigzagoon)
@@ -503,9 +567,6 @@ function carregarExemploJose() {
   document.getElementById("base-spatk").textContent = 30;
   document.getElementById("base-spdef").textContent = 41;
   document.getElementById("base-spd").textContent = 60;
-
-  document.getElementById("hp-current").value = 11;
-  document.getElementById("pp-current").value = 21;
 
   document.getElementById("attr-fisico").value = "1d4";
   document.getElementById("attr-habilidade").value = "1d4";
@@ -535,9 +596,12 @@ function carregarExemploJose() {
 
   atualizarTiposEMatchups();
   atualizarExibicaoCurvaXP();
-  atualizarCalculosCombate();
+  atualizarCalculosCombate(true);
+  document.getElementById("hp-current").value = document.getElementById("final-hp").textContent;
+  document.getElementById("pp-current").value = document.getElementById("pp-max").textContent;
   renderizarGolpes();
   renderizarPericias();
+  atualizarStatusEdicaoBox();
 }
 
 // Importa Status Base, Sprite, Tipos e Curva de XP da PokéAPI (100% travados pela API)
@@ -548,7 +612,17 @@ async function executarImportacaoPokemon(termo) {
   feedback.textContent = "Carregando status, tipos e curva de XP na Pokédex...";
 
   try {
+    const especieAnterior = document.getElementById("char-species").value.trim().toUpperCase();
     const dados = await buscarPokemonNaAPI(termo);
+    const novaEspecie = dados.especie.trim().toUpperCase();
+
+    // Impede sobrescrever outra ficha salva quando o usuário importa uma espécie diferente
+    let avisoNovaFicha = "";
+    if (fichaAtualId !== null && novaEspecie !== especieAnterior) {
+      fichaAtualId = null;
+      avisoNovaFicha = " (Pronto para salvar como nova ficha na Box.)";
+    }
+
     tiposAtivos = dados.tipos;
     curvaXpAtual = mapearGrowthRateParaCurva(dados.growthRate);
 
@@ -566,10 +640,12 @@ async function executarImportacaoPokemon(termo) {
     document.getElementById("base-spdef").textContent = dados.baseStats.spDef;
     document.getElementById("base-spd").textContent = dados.baseStats.spd;
 
-    atualizarCalculosCombate();
+    atualizarCalculosCombate(true);
+    atualizarStatusEdicaoBox();
+
     const nomesTipos = tiposAtivos.map((t) => TIPOS_POKEMON[t]?.nome || t).join(" / ");
     const labelCurva = CURVAS_XP[curvaXpAtual]?.label || "Neutro";
-    feedback.textContent = `${dados.especie} (${nomesTipos}) carregado! Curva: ${labelCurva}.`;
+    feedback.textContent = `${dados.especie} (${nomesTipos}) carregado! Curva: ${labelCurva}.${avisoNovaFicha}`;
   } catch (erro) {
     feedback.textContent = erro.message;
   }
@@ -628,10 +704,10 @@ function configurarAutocompletes() {
     pokeDropdown.innerHTML = resultados
       .map(
         (p) => `
-        <div class="autocomplete-item" data-nome="${p.nome}">
-          <img src="${p.sprite}" alt="${p.nome}" />
+        <div class="autocomplete-item" data-nome="${escaparHtml(p.nome)}">
+          <img src="${escaparHtml(p.sprite)}" alt="${escaparHtml(p.nome)}" />
           <div>
-            <strong>${p.nome.toUpperCase()}</strong>
+            <strong>${escaparHtml(p.nome.toUpperCase())}</strong>
             <span class="autocomplete-id">#${p.id}</span>
           </div>
         </div>
@@ -675,8 +751,8 @@ function configurarAutocompletes() {
     moveDropdown.innerHTML = resultados
       .map(
         (g) => `
-        <div class="autocomplete-item" data-slug="${g.slug}">
-          <strong>⚡ ${g.nomeExibicao}</strong>
+        <div class="autocomplete-item" data-slug="${escaparHtml(g.slug)}">
+          <strong>⚡ ${escaparHtml(g.nomeExibicao)}</strong>
         </div>
       `
       )
@@ -716,6 +792,7 @@ function copiarFichaFormatada() {
       : "Nenhuma";
 
   const habilidade = document.getElementById("char-ability").value || "-";
+  const avisoAsh = obterBonusAsh() > 0 ? " (+5 nos atributos de combate, exceto HP)" : "";
   const natureKey = document.getElementById("char-nature").value;
   const natureLabel = NATURES[natureKey]?.label || "Hardy (Neutra)";
   const nivel = document.getElementById("char-level").value || "1";
@@ -745,7 +822,7 @@ Alcance: ${g.alcance || "-"}
 
   const texto = `${nome}
 ${especie} [${tiposTexto}]
-HABILIDADE: ${habilidade}
+HABILIDADE: ${habilidade}${avisoAsh}
 NATURE: ${natureLabel}
 NÍVEL: ${nivel} (XP: ${xpAtual}/${xpMax})
 FRAQUEZAS: ${formatarListaMatchup(fraquezas)}
@@ -785,6 +862,8 @@ function renderizarFichasSalvas() {
     badge.classList.toggle("box-full", fichas.length >= MAX_FICHAS);
   }
 
+  atualizarStatusEdicaoBox();
+
   if (fichas.length === 0) {
     lista.innerHTML = `<li class="empty-msg">Nenhuma ficha salva ainda.</li>`;
     return;
@@ -795,10 +874,10 @@ function renderizarFichasSalvas() {
     const li = document.createElement("li");
     li.className = "saved-item";
     li.innerHTML = `
-      <span><strong>${f.nome || "Sem nome"}</strong> (${f.especie || "?"} Nv.${f.nivel})</span>
+      <span><strong>${escaparHtml(f.nome || "Sem nome")}</strong> (${escaparHtml(f.especie || "?")} Nv.${escaparHtml(f.nivel)})</span>
       <div>
-        <button type="button" class="btn-roll btn-load" data-id="${f.id}">Abrir</button>
-        <button type="button" class="btn-del btn-remove" data-id="${f.id}">✕</button>
+        <button type="button" class="btn-roll btn-load" data-id="${escaparHtml(f.id)}">Abrir</button>
+        <button type="button" class="btn-del btn-remove" data-id="${escaparHtml(f.id)}">✕</button>
       </div>
     `;
     lista.appendChild(li);
@@ -806,10 +885,11 @@ function renderizarFichasSalvas() {
 
   lista.querySelectorAll(".btn-load").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const alvo = listarFichas().find((item) => item.id === btn.dataset.id);
+      const alvo = listarFichas().find((item) => String(item.id) === String(btn.dataset.id));
       if (!alvo) return;
-      fichaAtualId = alvo.id;
-      tiposAtivos = Array.isArray(alvo.tipos) && alvo.tipos.length > 0 ? alvo.tipos : ["normal"];
+
+      fichaAtualId = String(alvo.id);
+      tiposAtivos = Array.isArray(alvo.tipos) && alvo.tipos.length > 0 ? [...alvo.tipos] : ["normal"];
       curvaXpAtual = CURVAS_XP[alvo.curvaXp] ? alvo.curvaXp : "neutro";
 
       document.getElementById("char-name").value = alvo.nome;
@@ -820,30 +900,39 @@ function renderizarFichasSalvas() {
       document.getElementById("xp-current").value = alvo.xpAtual ?? 0;
       document.getElementById("char-lore").value = alvo.lore;
       document.getElementById("char-sprite").src = alvo.sprite;
+
       document.getElementById("base-hp").textContent = alvo.baseStats.hp;
       document.getElementById("base-atk").textContent = alvo.baseStats.atk;
       document.getElementById("base-def").textContent = alvo.baseStats.def;
       document.getElementById("base-spatk").textContent = alvo.baseStats.spAtk;
       document.getElementById("base-spdef").textContent = alvo.baseStats.spDef;
       document.getElementById("base-spd").textContent = alvo.baseStats.spd;
+
       document.getElementById("attr-fisico").value = alvo.attrBase.fisico;
       document.getElementById("attr-habilidade").value = alvo.attrBase.habilidade;
       document.getElementById("attr-resistencia").value = alvo.attrBase.resistencia;
-      document.getElementById("hp-current").value = alvo.hpAtual ?? calcularHP(alvo.baseStats.hp, alvo.nivel);
-      document.getElementById("pp-current").value = alvo.ppAtual ?? calcularPPMaximo(alvo.nivel);
-      golpes = alvo.golpes || [];
-      pericias = alvo.pericias || [];
+
+      document.getElementById("hp-current").value =
+        alvo.hpAtual ?? calcularHP(alvo.baseStats.hp, alvo.nivel);
+      document.getElementById("pp-current").value =
+        alvo.ppAtual ?? calcularPPMaximo(alvo.nivel);
+
+      golpes = Array.isArray(alvo.golpes) ? alvo.golpes.map((g) => ({ ...g })) : [];
+      pericias = Array.isArray(alvo.pericias) ? alvo.pericias.map((p) => ({ ...p })) : [];
+
       atualizarTiposEMatchups();
       atualizarExibicaoCurvaXP();
-      atualizarCalculosCombate();
+      // Passa false para preservar exatamente o HP e o PP salvos (mesmo se estavam gastos)
+      atualizarCalculosCombate(false);
       renderizarGolpes();
       renderizarPericias();
+      atualizarStatusEdicaoBox();
     });
   });
 
   lista.querySelectorAll(".btn-remove").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (fichaAtualId === btn.dataset.id) {
+      if (String(fichaAtualId) === String(btn.dataset.id)) {
         fichaAtualId = null;
       }
       excluirFichaDoStorage(btn.dataset.id);
@@ -862,7 +951,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   ["char-level", "char-nature"].forEach((id) => {
     const evento = id === "char-nature" ? "change" : "input";
-    document.getElementById(id).addEventListener(evento, atualizarCalculosCombate);
+    document.getElementById(id).addEventListener(evento, () => atualizarCalculosCombate(true));
+  });
+
+  // Atualiza imediatamente o bônus +5 quando a habilidade muda para/de "ASH"
+  document.getElementById("char-ability").addEventListener("input", () => {
+    atualizarCalculosCombate(false);
   });
 
   document.getElementById("xp-current").addEventListener("input", atualizarBarraXP);
@@ -952,9 +1046,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("btn-save-sheet").addEventListener("click", () => {
+    const nome = document.getElementById("char-name").value;
     const ficha = {
-      id: fichaAtualId || String(Date.now()),
-      nome: document.getElementById("char-name").value,
+      id: fichaAtualId || gerarIdFicha(),
+      nome,
       especie: document.getElementById("char-species").value,
       tipos: [...tiposAtivos],
       habilidade: document.getElementById("char-ability").value,
@@ -979,8 +1074,8 @@ document.addEventListener("DOMContentLoaded", () => {
         habilidade: document.getElementById("attr-habilidade").value,
         resistencia: document.getElementById("attr-resistencia").value
       },
-      golpes: [...golpes],
-      pericias: [...pericias]
+      golpes: golpes.map((g) => ({ ...g })),
+      pericias: pericias.map((p) => ({ ...p }))
     };
 
     const resultado = salvarFichaNoStorage(ficha);
@@ -989,9 +1084,15 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    fichaAtualId = ficha.id;
+    fichaAtualId = resultado.id;
     renderizarFichasSalvas();
-    alert(`Ficha salva na Box! (${resultado.total}/${MAX_FICHAS})`);
+
+    const rotulo = nome.trim() || ficha.especie || "Ficha";
+    if (resultado.modo === "atualizada") {
+      alert(`Ficha "${rotulo}" atualizada na Box! (${resultado.total}/${MAX_FICHAS})`);
+    } else {
+      alert(`Nova ficha "${rotulo}" salva na Box! (${resultado.total}/${MAX_FICHAS})`);
+    }
   });
 
   document.getElementById("btn-clear-sheet").addEventListener("click", limparFicha);
